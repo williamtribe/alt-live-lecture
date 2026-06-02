@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ALT_LECTURE_REPO_URL="${ALT_LECTURE_REPO_URL:-https://github.com/AidenGeunGeun/alt-live-lecture.git}"
+ALT_LECTURE_REPO_URL="${ALT_LECTURE_REPO_URL:-https://github.com/williamtribe/alt-live-lecture.git}"
 ALT_LECTURE_INSTALL_DIR="${ALT_LECTURE_INSTALL_DIR:-${HOME}/.local/share/alt-live-lecture-src}"
 BIN_DIR="${HOME}/.local/bin"
 OCO_TAG="oco-v2.1.6"

@@ -5,7 +5,7 @@
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "https://github.com/AidenGeunGeun/alt-live-lecture.git"
+    "url": "https://github.com/williamtribe/alt-live-lecture.git"
   },
   "engines": {
     "node": ">=18"

@@ -12,7 +12,7 @@
 아래 명령어는 `alt-lecture`와 OpenCodeOrchestra `oco-v2.1.6` CLI를 같이 설치합니다.
 
 ```bash
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/AidenGeunGeun/alt-live-lecture/main/install-with-oco.sh)"
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/williamtribe/alt-live-lecture/main/install-with-oco.sh)"
 ```
 
 설치 후 새 터미널을 열거나 아래 명령어를 실행합니다.
@@ -31,7 +31,7 @@ oco --version
 ## alt-lecture만 설치하기
 
 ```bash
-git clone https://github.com/AidenGeunGeun/alt-live-lecture.git
+git clone https://github.com/williamtribe/alt-live-lecture.git
 cd alt-live-lecture
 ./install.sh
 ```
