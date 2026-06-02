@@ -12,17 +12,28 @@
 import { spawn } from "node:child_process";
 import { EventEmitter } from "node:events";
 import { existsSync } from "node:fs";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { execFile } from "node:child_process";
 const execFileAsync = promisify(execFile);
 // ── Default Model Discovery ────────────────────────────────────────────
 const DEFAULT_MODEL_PATHS = [
-    join(process.env.HOME || "", ".local/share/whisper-cpp/models/ggml-large-v3-turbo.bin"),
-    join(process.env.HOME || "", ".local/share/whisper-cpp/models/ggml-large-v3.bin"),
-    join(process.env.HOME || "", ".local/share/whisper-cpp/models/ggml-medium.bin"),
-    join(process.env.HOME || "", ".local/share/whisper-cpp/models/ggml-base.bin"),
+    join(homedir(), ".local", "share", "whisper-cpp", "models", "ggml-large-v3-turbo.bin"),
+    join(homedir(), ".local", "share", "whisper-cpp", "models", "ggml-large-v3.bin"),
+    join(homedir(), ".local", "share", "whisper-cpp", "models", "ggml-medium.bin"),
+    join(homedir(), ".local", "share", "whisper-cpp", "models", "ggml-base.bin"),
 ];
+async function commandExists(command) {
+    const locator = process.platform === "win32" ? "where" : "which";
+    try {
+        const { stdout } = await execFileAsync(locator, [command]);
+        return stdout.trim().length > 0;
+    }
+    catch {
+        return false;
+    }
+}
 function findDefaultModel() {
     for (const p of DEFAULT_MODEL_PATHS) {
         if (existsSync(p))
@@ -72,8 +83,7 @@ export class StreamWhisper extends EventEmitter {
         let binaryOk = false;
         const modelOk = existsSync(this.modelPath);
         try {
-            const { stdout } = await execFileAsync("which", [this.binaryPath]);
-            binaryOk = stdout.trim().length > 0;
+            binaryOk = await commandExists(this.binaryPath);
         }
         catch {
             binaryOk = false;

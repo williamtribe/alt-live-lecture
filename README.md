@@ -11,8 +11,19 @@
 
 아래 명령어는 `alt-lecture`와 OpenCodeOrchestra `oco-v2.1.6` CLI를 같이 설치합니다.
 
+- Mac: `MAC_INSTALL.md`
+- Windows: `WINDOWS_INSTALL.md`
+
+Mac:
+
 ```bash
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/williamtribe/alt-live-lecture/main/install-with-oco.sh)"
+```
+
+Windows PowerShell:
+
+```powershell
+powershell -ExecutionPolicy Bypass -NoProfile -Command "iwr -UseBasicParsing https://raw.githubusercontent.com/williamtribe/alt-live-lecture/main/install-windows.ps1 | iex"
 ```
 
 설치 후 새 터미널을 열거나 아래 명령어를 실행합니다.
