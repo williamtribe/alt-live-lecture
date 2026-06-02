@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Alt Live Lecture</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script>pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';</script>
+</head>
+<body class="bg-gray-900 text-gray-100">
+  <div class="flex h-screen" id="appRoot">
+
+    <!-- Sidebar (collapsible) -->
+    <div id="sidebar" class="sidebar open bg-gray-800 border-r border-gray-700 flex flex-col">
+      <div class="p-4 border-b border-gray-700 flex items-center justify-between">
+        <div class="sidebar-content">
+          <h1 class="text-lg font-bold">Alt Live Lecture</h1>
+        </div>
+        <button id="sidebarToggle" class="text-gray-400 hover:text-white p-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/>
+          </svg>
+        </button>
+      </div>
+
+      <nav class="flex-1 p-2 space-y-1">
+        <button class="nav-btn active" data-view="record" title="Record">
+          <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10" stroke-width="2"/>
+            <circle cx="12" cy="12" r="3" fill="currentColor"/>
+          </svg>
+          <span class="sidebar-content">Record</span>
+        </button>
+        <button class="nav-btn" data-view="notes" title="Notes">
+          <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+          </svg>
+          <span class="sidebar-content">Notes</span>
+        </button>
+        <button class="nav-btn" data-view="search" title="Search">
+          <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+          <span class="sidebar-content">Search</span>
+        </button>
+        <button class="nav-btn" data-view="settings" title="Settings">
+          <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+          </svg>
+          <span class="sidebar-content">Settings</span>
+        </button>
+      </nav>
+
+      <div class="p-3 border-t border-gray-700 text-xs text-gray-400">
+        <div id="status-indicator" class="flex items-center gap-2">
+          <div class="w-2 h-2 bg-gray-600 rounded-full"></div>
+          <span class="sidebar-content">Ready</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- ═══════ RECORD VIEW ═══════ -->
+      <div id="view-record" class="view active flex-1 flex flex-col">
+        <!-- Top bar: controls -->
+        <div class="p-3 border-b border-gray-700 flex items-center gap-3 flex-wrap">
+          <select id="noteSelect" class="input" style="width: 200px; font-size: 13px;">
+            <option value="">-- Select Note --</option>
+          </select>
+          <select id="language" class="input" style="width: 90px; font-size: 13px;">
+            <option value="en">English</option>
+            <option value="ko">Korean</option>
+            <option value="ja">Japanese</option>
+            <option value="zh">Chinese</option>
+          </select>
+          <select id="inputSource" class="input" style="width: 130px; font-size: 13px;">
+            <option value="mic">Microphone</option>
+            <option value="system">System Audio</option>
+          </select>
+          <button id="startBtn" class="btn btn-primary text-sm px-4">Start</button>
+          <button id="stopBtn" class="btn btn-secondary text-sm px-4" disabled>Stop</button>
+          <button id="importFileBtn" class="btn btn-secondary text-sm px-3" title="Import audio or text file">Import</button>
+          <span id="recIndicator" class="text-xs text-gray-500"></span>
+        </div>
+
+        <!-- Main area: 3 panels -->
+        <div class="flex-1 flex min-h-0" style="overflow: hidden;">
+
+          <!-- LEFT: Slide markers list -->
+          <div id="slidesPanel" class="border-r border-gray-700 flex flex-col" style="width: 140px;">
+            <div class="p-2 bg-gray-800 border-b border-gray-700 text-xs font-semibold text-gray-300">Slides</div>
+            <div id="slidesList" class="flex-1 overflow-y-auto p-2 space-y-1">
+              <p class="text-xs text-gray-500">No slides</p>
+            </div>
+          </div>
+
+          <!-- CENTER: PDF Viewer -->
+          <div class="flex-1 flex flex-col min-w-0 bg-gray-950">
+            <div class="p-2 bg-gray-800 border-b border-gray-700 flex items-center gap-2">
+              <button id="loadPdfBtn" class="btn btn-secondary text-xs px-2 py-1">Load PDF</button>
+              <input type="file" id="pdfFileInput" accept=".pdf" style="display: none;">
+              <button id="prevPageBtn" class="btn btn-secondary text-xs px-2 py-1" disabled>&lt;</button>
+              <span id="pageInfo" class="text-xs text-gray-400">No PDF loaded</span>
+              <button id="nextPageBtn" class="btn btn-secondary text-xs px-2 py-1" disabled>&gt;</button>
+              <div class="flex-1"></div>
+              <button id="zoomOutBtn" class="btn btn-secondary text-xs px-2 py-1">-</button>
+              <span id="zoomLevel" class="text-xs text-gray-400">100%</span>
+              <button id="zoomInBtn" class="btn btn-secondary text-xs px-2 py-1">+</button>
+            </div>
+            <div id="pdfContainer" class="flex-1 overflow-auto flex items-center justify-center p-4" style="min-height: 0;">
+              <div id="pdfPlaceholder" class="text-gray-600 text-center">
+                <p class="text-lg mb-2">No PDF loaded</p>
+                <p class="text-sm">Click "Load PDF" to open lecture slides</p>
+              </div>
+              <canvas id="pdfCanvas" style="display: none; max-width: 100%; height: auto;"></canvas>
+            </div>
+          </div>
+
+          <!-- RIGHT: Recordings / Notes / Chat tabs -->
+          <div class="flex flex-col border-l border-gray-700" style="width: 400px; min-width: 400px; max-width: 400px; flex-shrink: 0; min-height: 0;">
+            <!-- Tab buttons -->
+            <div class="flex bg-gray-800 border-b border-gray-700">
+              <button class="right-tab active flex-1 py-2 text-xs font-semibold text-center" data-tab="recordings">Recordings</button>
+              <button class="right-tab flex-1 py-2 text-xs font-semibold text-center" data-tab="notes-panel">Notes</button>
+              <button class="right-tab flex-1 py-2 text-xs font-semibold text-center" data-tab="chat">Chat</button>
+            </div>
+
+            <!-- Tab content wrapper (relative for absolute children) -->
+            <div id="tabContentWrapper" style="flex: 1; position: relative; min-height: 0;">
+
+              <div id="tab-recordings" class="right-tab-content active">
+                <div id="recordingsPanel" style="flex: 1; padding: 0.5rem; overflow-y: auto; background-color: #111827; color: #e5e7eb; font-size: 12px;">
+                  <p style="color: #6b7280;">Select a note to see recordings...</p>
+                </div>
+              </div>
+
+              <div id="tab-notes-panel" class="right-tab-content">
+                <div class="p-2 bg-gray-800 border-b border-gray-700 flex items-center gap-2" style="flex-shrink:0;">
+                  <span class="text-xs text-gray-400">Slides</span>
+                  <input type="number" id="segSlideFrom" class="input" value="1" min="1" style="width:45px;font-size:11px;padding:2px 4px;">
+                  <span class="text-xs text-gray-400">-</span>
+                  <input type="number" id="segSlideTo" class="input" value="1" min="1" style="width:45px;font-size:11px;padding:2px 4px;">
+                  <button id="addSegmentBtn" class="btn btn-primary text-xs px-2 py-1">+ Add</button>
+                </div>
+                <div id="notesSegments" style="flex: 1; padding: 0.5rem; overflow-y: auto; background-color: #111827;">
+                  <p style="color: #6b7280; font-size: 12px;">No segments yet.</p>
+                </div>
+              </div>
+
+              <div id="tab-live" class="right-tab-content">
+                <div id="liveTranscript" style="flex: 1; padding: 0.75rem; overflow-y: auto; background-color: #111827; color: #e5e7eb; font-family: monospace; font-size: 12px;">
+                  <p style="color: #6b7280;">Recording will appear here...</p>
+                </div>
+              </div>
+
+              <div id="tab-chat" class="right-tab-content">
+                <div class="p-2 bg-gray-800 border-b border-gray-700 flex items-center gap-1 flex-wrap" style="flex-shrink:0;">
+                  <select id="sessionSelect" class="input" style="width: 130px; font-size: 11px; padding: 2px 4px;">
+                    <option value="">-- Session --</option>
+                  </select>
+                  <button id="newSessionBtn" class="btn btn-primary text-xs" style="padding:2px 6px;font-size:10px;">+</button>
+                  <button id="deleteSessionBtn" class="btn btn-secondary text-xs" style="padding:2px 4px;font-size:10px;">&times;</button>
+                  <span style="color:#374151;">|</span>
+                  <select id="chatMode" class="input" style="width: 60px; font-size: 10px; padding: 2px 3px;">
+                    <option value="live">Live</option>
+                    <option value="review">Review</option>
+                  </select>
+                  <select id="chatProvider" class="input" style="width: 90px; font-size: 10px; padding: 2px 3px;">
+                    <option value="ollama">Ollama</option>
+                    <option value="openai-login">OpenAI</option>
+                    <option value="openai-key">Key</option>
+                    <option value="anthropic">Claude</option>
+                  </select>
+                  <select id="chatModel" class="input" style="width: 110px; font-size: 10px; padding: 2px 3px;">
+                  </select>
+                  <button id="refreshModelsBtn" class="btn btn-secondary text-xs" style="padding:2px 4px;font-size:10px;">&#x21bb;</button>
+                </div>
+                <div id="slideContextBar" class="px-2 py-1 border-b border-gray-700 flex items-center gap-2" style="background:#0f172a;flex-shrink:0;">
+                  <span class="text-xs text-gray-500">Context:</span>
+                  <span id="slideContextInfo" class="text-xs text-blue-400">Slide --</span>
+                  <span class="text-xs text-gray-600">|</span>
+                  <span id="transcriptContextInfo" class="text-xs text-gray-500">Transcript: 0 chars</span>
+                </div>
+                <div id="chatMessages" style="flex: 1; overflow-y: auto; padding: 0.75rem; background-color: #111827;">
+                  <div class="text-xs text-gray-500 text-center py-4">Select or create a session to start.</div>
+                </div>
+                <div class="p-2 border-t border-gray-700 flex gap-2" style="flex-shrink:0;">
+                  <input type="text" id="chatInput" class="input flex-1" placeholder="Ask about the lecture..." style="font-size: 13px;">
+                  <button id="chatSendBtn" class="btn btn-primary text-xs px-3">Send</button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════ NOTES VIEW ═══════ -->
+      <div id="view-notes" class="view flex-1 flex flex-col">
+        <div class="p-4 border-b border-gray-700 space-y-2">
+          <div class="flex justify-between items-center">
+            <h2 class="text-2xl font-bold">Notes</h2>
+          </div>
+          <div class="flex gap-2 items-center flex-wrap">
+            <input type="text" id="newCourseId" class="input" placeholder="Course ID" style="width: 100px; font-size: 12px;">
+            <input type="text" id="newCourseName" class="input" placeholder="Course Name" style="width: 140px; font-size: 12px;">
+            <button id="createCourseBtn" class="btn btn-secondary text-xs">+ Course</button>
+            <span class="text-gray-600">|</span>
+            <select id="noteCourseSelect" class="input" style="width: 140px; font-size: 12px;">
+              <option value="">-- Course --</option>
+            </select>
+            <input type="text" id="newNoteTitle" class="input" placeholder="Note title" style="width: 180px; font-size: 12px;">
+            <button id="createNoteBtn" class="btn btn-primary text-xs">+ Note</button>
+          </div>
+        </div>
+        <div class="flex-1 p-6 overflow-y-auto">
+          <div id="notesList" class="space-y-4">
+            <p class="text-gray-500">Loading notes...</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════ SEARCH VIEW ═══════ -->
+      <div id="view-search" class="view flex-1 flex flex-col">
+        <div class="p-6 border-b border-gray-700">
+          <h2 class="text-2xl font-bold">Semantic Search</h2>
+          <p class="text-sm text-gray-400 mt-1">Find relevant slides across all lectures</p>
+        </div>
+        <div class="flex-1 p-6">
+          <div class="mb-6 flex gap-2">
+            <input type="text" id="searchQuery" class="input flex-1" placeholder="e.g., simplex method algorithm">
+            <button id="searchBtn" class="btn btn-primary px-6">Search</button>
+          </div>
+          <div id="searchResults" class="space-y-4">
+            <p class="text-gray-500">Enter a query to search...</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════ SETTINGS VIEW ═══════ -->
+      <div id="view-settings" class="view flex-1 flex flex-col">
+        <div class="p-6 border-b border-gray-700">
+          <h2 class="text-2xl font-bold">Settings</h2>
+        </div>
+        <div class="flex-1 p-6 space-y-6 overflow-y-auto">
+          <h3 class="text-lg font-semibold border-b border-gray-700 pb-2">AI Provider</h3>
+          <div>
+            <label class="block text-sm font-medium mb-2">OpenAI (ChatGPT login)</label>
+            <div class="flex gap-2 items-center flex-wrap">
+              <span id="openaiStatus" class="text-xs text-gray-500">Not logged in</span>
+              <button id="openaiLoginBtn" class="btn btn-secondary text-xs">Login</button>
+            </div>
+            <p class="text-xs text-gray-400 mt-1">Opens browser. Login with your ChatGPT account.</p>
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-2">OpenAI API Key (optional)</label>
+            <input type="password" id="openaiKey" class="input" placeholder="sk-...">
+            <p class="text-xs text-gray-400 mt-1">Alternative: use API key directly instead of login</p>
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-2">Anthropic (Claude)</label>
+            <div class="flex gap-2 items-center flex-wrap">
+              <span id="anthropicStatus" class="text-xs text-gray-500">Not logged in</span>
+              <button id="anthropicLoginBtn" class="btn btn-secondary text-xs">Login</button>
+            </div>
+            <div id="anthropicCodeInput" class="mt-2 flex gap-2" style="display: none;">
+              <input type="text" id="anthropicCode" class="input flex-1" placeholder="Paste authorization code here..." style="font-size: 12px;">
+              <button id="anthropicCodeSubmit" class="btn btn-primary text-xs">Submit</button>
+            </div>
+            <p class="text-xs text-gray-400 mt-1">Opens browser to login. Paste the code back here.</p>
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-2">Ollama</label>
+            <p class="text-xs text-gray-400">Auto-detected at localhost:11434. Install models with: <code>ollama pull llama3.1:8b</code></p>
+          </div>
+
+          <h3 class="text-lg font-semibold border-b border-gray-700 pb-2 mt-6">Recording</h3>
+          <div>
+            <label class="flex items-center gap-2">
+              <input type="checkbox" id="autoClean" class="rounded" checked>
+              <span class="text-sm">Auto-clean transcripts after recording</span>
+            </label>
+          </div>
+          <div>
+            <label class="flex items-center gap-2">
+              <input type="checkbox" id="autoEmbed" class="rounded">
+              <span class="text-sm">Auto-generate embeddings after recording</span>
+            </label>
+          </div>
+          <button id="saveSettings" class="btn btn-primary">Save Settings</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

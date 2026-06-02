@@ -1,0 +1,12 @@
+.DS_Store
+node_modules/
+release/
+*.log
+.env
+.env.*
+
+# Local lecture data and tokens should never be committed.
+auth.json
+courses.json
+transcripts/
+current.txt

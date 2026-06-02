@@ -1,0 +1,64 @@
+{
+  "name": "alt-live-lecture",
+  "version": "0.1.0",
+  "description": "Real-time lecture transcription CLI + MCP server + Desktop App",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AidenGeunGeun/alt-live-lecture.git"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "main": "app/main.cjs",
+  "bin": {
+    "alt-lecture": "./dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev:cli": "tsx src/cli.ts",
+    "dev:mcp": "tsx src/mcp-server.ts",
+    "start:cli": "node dist/cli.js",
+    "start:mcp": "node dist/mcp-server.js",
+    "app": "electron .",
+    "app:dev": "electron . --dev",
+    "app:build:mac": "electron-builder --mac",
+    "app:build:win": "electron-builder --win",
+    "app:build:all": "electron-builder --mac --win"
+  },
+  "build": {
+    "appId": "com.altlivelecture.app",
+    "productName": "Alt Live Lecture",
+    "files": [
+      "app/**/*",
+      "dist/**/*",
+      "scripts/**/*"
+    ],
+    "mac": {
+      "category": "public.app-category.education",
+      "target": [
+        "dmg",
+        "zip"
+      ]
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "directories": {
+      "output": "release"
+    }
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "electron": "^28.3.3",
+    "electron-builder": "^24.13.3",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
+  }
+}

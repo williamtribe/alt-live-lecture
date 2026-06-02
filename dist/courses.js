@@ -1,0 +1,211 @@
+/**
+ * Course & Lecture Management
+ *
+ * Manages courses.json which tracks:
+ *   - Courses (subjects) with metadata
+ *   - Lectures under each course with transcript file paths
+ *
+ * Storage: ~/.local/share/alt-live-lecture/courses.json
+ */
+import { readFile, writeFile, mkdir, readdir, stat } from "node:fs/promises";
+import { join } from "node:path";
+import { existsSync } from "node:fs";
+import { DATA_DIR, TRANSCRIPTS_DIR } from "./paths.js";
+// ── Paths ──────────────────────────────────────────────────────────────
+const COURSES_FILE = join(DATA_DIR, "courses.json");
+// ── Read/Write ─────────────────────────────────────────────────────────
+async function readCourses() {
+    try {
+        const content = await readFile(COURSES_FILE, "utf-8");
+        return JSON.parse(content);
+    }
+    catch {
+        return { courses: [] };
+    }
+}
+async function writeCourses(data) {
+    await mkdir(DATA_DIR, { recursive: true });
+    await writeFile(COURSES_FILE, JSON.stringify(data, null, 2), "utf-8");
+}
+// ── Course Operations ──────────────────────────────────────────────────
+export async function listCourses() {
+    const data = await readCourses();
+    return data.courses;
+}
+export async function getCourse(courseId) {
+    const data = await readCourses();
+    return data.courses.find((c) => c.id === courseId) || null;
+}
+export async function createCourse(id, name, description) {
+    const data = await readCourses();
+    if (data.courses.find((c) => c.id === id)) {
+        throw new Error(`Course "${id}" already exists`);
+    }
+    const course = {
+        id,
+        name,
+        description,
+        lectures: [],
+        createdAt: new Date().toISOString(),
+    };
+    data.courses.push(course);
+    await writeCourses(data);
+    // Create course directory
+    await mkdir(join(TRANSCRIPTS_DIR, id), { recursive: true });
+    return course;
+}
+export async function deleteCourse(courseId) {
+    const data = await readCourses();
+    const idx = data.courses.findIndex((c) => c.id === courseId);
+    if (idx === -1)
+        return false;
+    data.courses.splice(idx, 1);
+    await writeCourses(data);
+    return true;
+}
+// ── Lecture Operations ─────────────────────────────────────────────────
+/**
+ * Register a new lecture under a course.
+ * Creates the course if it doesn't exist (auto-create).
+ */
+export async function addLecture(courseId, lectureName, language) {
+    const data = await readCourses();
+    let course = data.courses.find((c) => c.id === courseId);
+    // Auto-create course if not exists
+    if (!course) {
+        course = {
+            id: courseId,
+            name: courseId, // user can rename later
+            lectures: [],
+            createdAt: new Date().toISOString(),
+        };
+        data.courses.push(course);
+    }
+    // Build file path
+    const date = new Date().toISOString().slice(0, 10);
+    const safeName = lectureName.replace(/[^a-zA-Z0-9가-힣_-]/g, "-");
+    const fileName = `${date}-${safeName}.txt`;
+    const relPath = join(courseId, fileName);
+    const absPath = join(TRANSCRIPTS_DIR, relPath);
+    // Ensure directory
+    await mkdir(join(TRANSCRIPTS_DIR, courseId), { recursive: true });
+    const lecture = {
+        name: lectureName,
+        date,
+        language,
+        file: relPath,
+    };
+    course.lectures.push(lecture);
+    await writeCourses(data);
+    return { course, lecture, filePath: absPath };
+}
+/**
+ * Get all lectures for a course, with file sizes.
+ */
+export async function getCourseLectures(courseId) {
+    const course = await getCourse(courseId);
+    if (!course)
+        return [];
+    // Enrich with file sizes
+    const enriched = [];
+    for (const lec of course.lectures) {
+        const absPath = join(TRANSCRIPTS_DIR, lec.file);
+        let size = 0;
+        try {
+            const s = await stat(absPath);
+            size = s.size;
+        }
+        catch {
+            // file may not exist yet
+        }
+        enriched.push({ ...lec, size });
+    }
+    return enriched;
+}
+/**
+ * Get the latest lecture across all courses.
+ */
+export async function getLatestLecture() {
+    const data = await readCourses();
+    let latest = null;
+    for (const course of data.courses) {
+        for (const lecture of course.lectures) {
+            if (!latest || lecture.date > latest.date) {
+                latest = { course, lecture, date: lecture.date };
+            }
+        }
+    }
+    if (!latest)
+        return null;
+    return {
+        course: latest.course,
+        lecture: latest.lecture,
+        filePath: join(TRANSCRIPTS_DIR, latest.lecture.file),
+    };
+}
+/**
+ * Search lectures by name across all courses.
+ */
+export async function searchLectures(query) {
+    const data = await readCourses();
+    const q = query.toLowerCase();
+    const results = [];
+    for (const course of data.courses) {
+        for (const lecture of course.lectures) {
+            if (lecture.name.toLowerCase().includes(q) ||
+                course.id.toLowerCase().includes(q) ||
+                course.name.toLowerCase().includes(q)) {
+                results.push({
+                    course,
+                    lecture,
+                    filePath: join(TRANSCRIPTS_DIR, lecture.file),
+                });
+            }
+        }
+    }
+    return results;
+}
+/**
+ * List all transcript files on disk (including unregistered ones).
+ */
+export async function listAllTranscriptFiles() {
+    const results = [];
+    if (!existsSync(TRANSCRIPTS_DIR))
+        return results;
+    const entries = await readdir(TRANSCRIPTS_DIR, { withFileTypes: true });
+    for (const entry of entries) {
+        if (entry.isDirectory()) {
+            // Course directory
+            const courseDir = join(TRANSCRIPTS_DIR, entry.name);
+            const files = await readdir(courseDir);
+            for (const f of files) {
+                if (f.endsWith(".txt")) {
+                    const fullPath = join(courseDir, f);
+                    const s = await stat(fullPath);
+                    results.push({
+                        course: entry.name,
+                        file: f,
+                        path: fullPath,
+                        size: s.size,
+                        modified: s.mtime.toISOString(),
+                    });
+                }
+            }
+        }
+        else if (entry.name.endsWith(".txt")) {
+            // Root-level transcript (legacy / uncategorized)
+            const fullPath = join(TRANSCRIPTS_DIR, entry.name);
+            const s = await stat(fullPath);
+            results.push({
+                course: "(uncategorized)",
+                file: entry.name,
+                path: fullPath,
+                size: s.size,
+                modified: s.mtime.toISOString(),
+            });
+        }
+    }
+    results.sort((a, b) => new Date(b.modified).getTime() - new Date(a.modified).getTime());
+    return results;
+}
+//# sourceMappingURL=courses.js.map
